@@ -8,11 +8,19 @@ public struct ScreenWindow: Equatable, Sendable {
     /// menu bar and our own status-level panel all sit on other layers.
     public var layer: Int
     public var bounds: CGRect
+    /// Whether the owner is a regular Dock app. Background agents and
+    /// accessory apps (automation drivers, screen recorders) park invisible
+    /// click-through overlays over the whole display; those are not fullscreen.
+    public var ownerIsRegularApp: Bool
+    /// `kCGWindowAlpha`; a fully transparent window hides nothing.
+    public var alpha: Double
 
-    public init(ownerPID: Int32, layer: Int, bounds: CGRect) {
+    public init(ownerPID: Int32, layer: Int, bounds: CGRect, ownerIsRegularApp: Bool = true, alpha: Double = 1) {
         self.ownerPID = ownerPID
         self.layer = layer
         self.bounds = bounds
+        self.ownerIsRegularApp = ownerIsRegularApp
+        self.alpha = alpha
     }
 }
 
@@ -28,7 +36,11 @@ public enum FullScreenDetection {
         guard !displayBounds.isEmpty else { return false }
         let target = displayBounds.insetBy(dx: tolerance, dy: tolerance)
         return windows.contains { window in
-            window.layer == 0 && window.ownerPID != ownPID && window.bounds.contains(target)
+            window.layer == 0
+                && window.ownerPID != ownPID
+                && window.ownerIsRegularApp
+                && window.alpha > 0
+                && window.bounds.contains(target)
         }
     }
 }
