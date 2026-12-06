@@ -42,4 +42,15 @@ final class FullScreenDetectionTests: XCTestCase {
     func testEmptyDisplayIsNeverFullScreen() {
         XCTAssertFalse(FullScreenDetection.isFullScreen(windows: [window(display)], displayBounds: .zero, ownPID: own))
     }
+
+    func testAccessoryAppOverlayIsNotFullScreen() {
+        // e.g. "Cua Driver": a background agent's transparent click-through overlay.
+        let overlay = ScreenWindow(ownerPID: 7, layer: 0, bounds: display, ownerIsRegularApp: false)
+        XCTAssertFalse(FullScreenDetection.isFullScreen(windows: [overlay], displayBounds: display, ownPID: own))
+    }
+
+    func testTransparentWindowIsNotFullScreen() {
+        let clear = ScreenWindow(ownerPID: 7, layer: 0, bounds: display, alpha: 0)
+        XCTAssertFalse(FullScreenDetection.isFullScreen(windows: [clear], displayBounds: display, ownPID: own))
+    }
 }

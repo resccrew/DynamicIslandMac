@@ -70,6 +70,11 @@ enum IslandDisplay {
               let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
                 as? [[String: Any]]
         else { return false }
+        let regularPIDs = Set(
+            NSWorkspace.shared.runningApplications
+                .filter { $0.activationPolicy == .regular }
+                .map(\.processIdentifier)
+        )
         let windows = list.compactMap { info -> ScreenWindow? in
             guard
                 let pid = info[kCGWindowOwnerPID as String] as? Int32,
@@ -77,7 +82,13 @@ enum IslandDisplay {
                 let boundsDict = info[kCGWindowBounds as String] as? NSDictionary,
                 let bounds = CGRect(dictionaryRepresentation: boundsDict as CFDictionary)
             else { return nil }
-            return ScreenWindow(ownerPID: pid, layer: layer, bounds: bounds)
+            return ScreenWindow(
+                ownerPID: pid,
+                layer: layer,
+                bounds: bounds,
+                ownerIsRegularApp: regularPIDs.contains(pid),
+                alpha: info[kCGWindowAlpha as String] as? Double ?? 1
+            )
         }
         return FullScreenDetection.isFullScreen(
             windows: windows,
